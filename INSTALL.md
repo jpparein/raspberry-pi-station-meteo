@@ -1,5 +1,7 @@
 # Station Météo - Raspberry Pi
 
+**[🇬🇧 English](INSTALL.en.md) · [🇫🇷 Français](INSTALL.md)**
+
 ## Description
 
 Station météo complète pour Raspberry Pi avec capteurs DHT11/DHT22 et baromètre BMP280 (optionnel). Interface web moderne avec prévisions météo, graphiques, prévisions solaire, qualité de l'air et bien plus.
@@ -12,7 +14,7 @@ Station météo complète pour Raspberry Pi avec capteurs DHT11/DHT22 et baromè
 | Capteur DHT22 | Température + humidité | 5-10€ |
 | BMP280 (optionnel) | Baromètre I2C | 5-10€ |
 | Carte microSD | Stockage (8Go min) | 5-10€ |
-| Alimentation USB-C | Pour le RPi | 10-15€ |
+| Alimentation USB-C ou micro-USB | Pour le RPi | 10-15€ |
 
 ## Câblage
 
@@ -43,8 +45,8 @@ SDA       →    Pin 3 (GPIO 2 / SDA)
 
 ```bash
 # Cloner le dépôt
-git clone https://github.com/VOTRE_USER/station-meteo-setup.git
-cd station-meteo-setup
+git clone https://github.com/jpparein/raspberry-pi-station-meteo.git station-meteo
+cd station-meteo
 
 # Lancer l'installateur
 bash install.sh
@@ -58,24 +60,14 @@ L'installateur va :
 
 ## Configuration manuelle
 
-Si la détection automatique ne fonctionne pas, vous pouvez configurer manuellement le fichier `config/sensor.conf` :
-
-```bash
-# Modifier la configuration
-nano config/sensor.conf
-
-# Relancer l'installation
-bash install.sh
-```
-
-Contenu de `sensor.conf` :
+Si la détection automatique échoue, relancez `bash install.sh` depuis le dépôt, choisissez le capteur DHT11 ou DHT22 et renseignez le GPIO en numérotation BCM. Après installation, le fichier `config/sensor.conf` du dossier installé récapitule la configuration. Exemple :
 ```
 SENSOR_TYPE=DHT22
 GPIO_PIN=4
 HAS_BAROMETER=true
 BARO_I2C_ADDR=0x76
 BARO_I2C_BUS=1
-INSTALL_DIR=/home/rpi/meteo
+INSTALL_DIR=/home/rpi/meteo-v2
 ```
 
 ## Activation I2C (pour BMP280)
@@ -115,13 +107,13 @@ http://<IP_RPI>/meteo-v2
 
 ```bash
 # Statut du service
-sudo systemctl status meteo
+sudo systemctl status meteo-v2
 
 # Logs en temps réel
-sudo journalctl -u meteo -f
+sudo journalctl -u meteo-v2 -f
 
 # Redémarrer le service
-sudo systemctl restart meteo
+sudo systemctl restart meteo-v2
 
 # Lecture instantanée du capteur
 python3 scripts/live_read.py
@@ -154,8 +146,8 @@ bash uninstall.sh
 ### Le service ne démarre pas
 
 ```bash
-sudo journalctl -u meteo -n 50
-sudo systemctl status meteo
+sudo journalctl -u meteo-v2 -n 50
+sudo systemctl status meteo-v2
 ```
 
 ### Apache ne fonctionne pas
@@ -173,4 +165,4 @@ sudo apache2ctl configtest
 
 ## Auteurs
 
-- Votre nom ici
+- Jean-Philippe Parein

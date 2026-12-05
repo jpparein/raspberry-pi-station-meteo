@@ -1,126 +1,130 @@
-# Station météo Raspberry Pi : opération vide-tiroirs !
+# Raspberry Pi weather station with DHT22, BMP280 and Open-Meteo
+
+**[🇬🇧 English](README.md) · [🇫🇷 Français](README.fr.md)**
 
 ![Raspberry Pi](https://img.shields.io/badge/Raspberry%20Pi-2/3/4/5/C51A4A?logo=raspberrypi&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)
 ![PHP](https://img.shields.io/badge/PHP-Apache-777BB4?logo=php&logoColor=white)
-![SQLite](https://img.shields.io/badge/Base-SQLite-003B57?logo=sqlite&logoColor=white)
-![Capteur](https://img.shields.io/badge/Capteur-DHT11/DHT22-43A047)
-![Baromètre](https://img.shields.io/badge/BMP280-optionnel-blue)
-![Statut](https://img.shields.io/badge/Statut-Fonctionnel-brightgreen)
+![SQLite](https://img.shields.io/badge/Database-SQLite-003B57?logo=sqlite&logoColor=white)
+![Sensor](https://img.shields.io/badge/Sensor-DHT11/DHT22-43A047)
+![Barometer](https://img.shields.io/badge/BMP280-optional-blue)
+![Status](https://img.shields.io/badge/Status-Working-brightgreen)
 
-Tout est parti d'un constat très scientifique : chez moi, j'avais un **Raspberry Pi 2B**, une vieille **clé Wi-Fi**, un **iPad Air sous iOS 12.5.7**, un ancien câble téléphonique RJ11 et quelques composants qui dormaient tranquillement dans mes tiroirs.
+I started with a **Raspberry Pi 2B**, an old **USB Wi-Fi adapter**, an **iPad Air on iOS 12.5.7**, an RJ11 telephone cable and a few parts lying around in drawers.
 
-Plutôt que de les laisser poursuivre leur carrière de ramasse-poussière, j'ai décidé d'en faire une station météo locale. Elle mesure la température, l'humidité et la pression, conserve un historique, affiche les prévisions, la qualité de l'air, les pollens, les informations solaires et transforme un ancien écran (iPad, tablette Android, etc.) en écran permanent.
+I turned them into a local weather station that measures temperature, humidity and pressure, keeps a history and displays forecasts, air quality, pollen and sun information. An old iPad or Android tablet becomes a permanent display.
 
-Le Raspberry Pi possède bien une prise Ethernet, mais le prototype avait déjà été configuré en Wi-Fi, avec son adresse réservée dans la box, et je n'avais franchement pas envie de tout refaire. En plus, une ancienne clé Wi-Fi TP-Link attendait justement son heure de gloire dans un tiroir. Elle est vieille, limitée au Wi-Fi 802.11n et ne gagnera aucun concours de vitesse, mais pour envoyer quelques mesures et servir une page web locale, elle est très largement suffisante. Autant qu'elle serve à quelque chose !
+The Pi has Ethernet, but I had already configured Wi-Fi and reserved its address in the router. My old TP-Link USB adapter was limited to 802.11n, which is plenty for collecting readings and serving a local web page.
 
-Le résultat n'a évidemment pas vocation à concurrencer Météo-France, mais il est plutôt complet pour un projet fabriqué essentiellement avec ce que j'avais déjà sous la main.
+It is a home project built mainly from things I already had, with a surprisingly complete dashboard.
 
-![Station météo affichée sur une tablette](docs/images/interface%20v2.png)
+![Raspberry Pi weather dashboard on a tablet](docs/images/interface%20v2.png)
 
-## Nouveautés v2
+**[Quick installation guide](INSTALL.en.md)** · **[Full setup tutorial](#part-1--wiring-and-hardware)**
 
-- **Baromètre BMP280** : pression atmosphérique en temps réel avec tendance (hausse/baisse/stable), historique 24h, prévision météo déduite de la pression (orage/pluie/dégagement), min/max 24h.
-- **Indicateur qualité de l'air** sur la page principale (AQI européen + niveau coloré).
-- **Précision pluie** : distingue la pluie réelle (mm > 0) du simple risque (probabilité ≥ 30% sans précipitations).
-- **Flèches SVG** sur le bloc baromètre (blanches, visibles jour et nuit).
-- **Page Baromètre dédiée** : graphique canvas 24h, Δ1h/Δ3h/Δ24h, position dans l'intervalle min/max, prévision colorée.
-- **Boutons auto-masquants** : les boutons de navigation disparaissent après 30 secondes d'inactivité (fondu 1s).
-- **Mode économie par défaut** : désactive les animations au démarrage, idéal pour les tablettes anciennes.
-- **Icônes lune la nuit** dans le bandeau horaire et les prévisions.
-- **Manifest PWA** : installable sur l'écran d'accueil (manifest.json + icône SVG).
+## What's new in v2
 
-## Démonstration
+- **BMP280 barometer** with live pressure, rising/falling/stable trends, 24-hour history and extremes, and pressure-based weather outlook (storms, rain or clearing).
+- **Air-quality indicator** on the home page with European AQI and a color-coded level.
+- **Rain details** distinguish measurable rain (over 0 mm) from a chance of rain (30% or higher without precipitation).
+- **White SVG arrows** on the barometer, visible day and night.
+- **Barometer page** with a 24-hour canvas chart, pressure deltas over 1, 3 and 24 hours, position within the min/max range and a color-coded outlook.
+- **Auto-hide navigation** after 30 seconds idle, with a one-second fade.
+- **Power-saving mode by default** disables animations at startup for older tablets.
+- **Moon icons at night** in the hourly bar and forecasts.
+- **PWA manifest** and SVG icon for home-screen installation.
 
-![Démonstration animée de l'interface](docs/images/DemoV2.gif)
+## Demo
 
-## Ce qu'elle sait faire
+![Animated demo of the weather dashboard](docs/images/DemoV2.gif)
 
-### Mesures et données
-- mesure locale de la **température** et de l'**humidité** avec un DHT11 ou DHT22 ;
-- **baromètre BMP280** en option (pression atmosphérique) ;
-- collecte automatique environ toutes les 5 minutes ;
-- stockage des mesures dans une base SQLite ;
-- **mesure instantanée** à la demande (bouton Mesurer), sans enregistrement ;
-- calcul du **point de rosée** ;
-- catégorie d'humidité (sec, modéré, humide, très humide) ;
-- affichage de la **température CPU** du Raspberry Pi.
+## Features
 
-### Pages et navigation
-- **page principale** : température, humidité, point de rosée, baromètre, qualité de l'air, prévisions horaires, pluie ;
-- **page Statistiques** : min, moyenne, max sur 24h, graphiques 24h/7j/30j ;
-- **page Prévisions** : prévisions horaires sur 7 jours via Open-Meteo ;
-- **page Baromètre** : pression atmosphérique, tendance, graphique 24h, prévision météo ;
-- **page Air et pollens** : qualité de l'air et indices de pollens ;
-- **page Soleil** : lever, coucher, durée du jour, position du soleil.
+### Readings and data
 
-### Modes d'affichage
-- **animations météo** : soleil, nuages, pluie, neige, orage — adaptées aux conditions ;
-- **mode nuit** : automatique selon le lever/coucher du soleil de la commune, avec bouton de basculement manuel ;
-- **mode économie** : désactive les animations et particules côté navigateur, idéal sur tablettes anciennes ;
-- **fond dynamique** : la couleur de fond change selon la température (chaud, doux, frais, froid).
+- Local **temperature** and **humidity** from a DHT11 or DHT22.
+- Optional **BMP280 barometer** for atmospheric pressure.
+- Automatic sampling around every five minutes and storage in SQLite.
+- **Instant readings** via **Mesurer** (Measure), without saving them.
+- **Dew point**, humidity categories (dry, moderate, humid and very humid) and **Raspberry Pi CPU temperature**.
 
-### Fonctionnalités
-- choix de la commune au premier lancement (recherche par nom) ;
-- bouton de réinitialisation de la commune ;
-- **PWA** : installable sur l'écran d'accueil (manifest.json) ;
-- interface tactile compatible Safari iOS 12.5.7 ;
-- aucun compte en ligne et aucune clé API nécessaires.
+### Dashboard pages
 
-> Les mesures et l'historique restent à la maison, sur le Raspberry Pi. Seules les prévisions, la qualité de l'air et les heures de lever/coucher du soleil nécessitent Internet via Open-Meteo.
+- **Home:** temperature, humidity, dew point, barometer, air quality, hourly forecast and rain.
+- **Statistics:** 24-hour minimum, mean and maximum, plus charts for 24 hours, seven days and 30 days.
+- **Forecast:** seven days of hourly Open-Meteo forecasts.
+- **Barometer:** pressure, trend, 24-hour chart and pressure-based outlook.
+- **Air and pollen:** air quality and pollen indices.
+- **Sun:** sunrise, sunset, daylight duration and sun position.
 
-## Matériel compatible
+### Display modes
 
-| Raspberry Pi | Compatibilité |
+- Weather animations for sun, clouds, rain, snow and thunderstorms.
+- Automatic night mode based on local sunrise and sunset, with a manual toggle.
+- Power-saving mode disables browser animations and particles on older tablets.
+- Background changes with temperature (hot, mild, cool or cold).
+
+### Other features
+
+- Search by place name during setup and reset the location when needed.
+- Install to the home screen with the PWA manifest.
+- Touch interface compatible with Safari on iOS 12.5.7.
+- No online account or API key needed.
+
+> The Pi stores your measurements and history locally. Open-Meteo forecasts, air-quality data and sunrise and sunset times require internet access.
+
+## Compatible hardware
+
+| Raspberry Pi | Compatibility |
 |---|---|
-| Raspberry Pi 2 Model B | Oui |
-| Raspberry Pi 3 / 3B+ | Oui |
-| Raspberry Pi 4 Model B | Oui |
-| Raspberry Pi 5 | Oui |
-| Raspberry Pi Zero / Zero 2 | Oui |
-| Raspberry Pi 1 | Non supporté |
+| Raspberry Pi 2 Model B | Yes |
+| Raspberry Pi 3 / 3B+ | Yes |
+| Raspberry Pi 4 Model B | Yes |
+| Raspberry Pi 5 | Yes |
+| Raspberry Pi Zero / Zero 2 | Yes |
+| Raspberry Pi 1 | Unsupported |
 
-| Composant | Rôle |
+| Component | Purpose |
 |---|---|
-| DHT11 ou DHT22 sur module | Température et humidité |
-| BMP280 (optionnel) | Baromètre I2C |
-| Carte microSD (8 Go min) | Système et base SQLite |
-| Alimentation USB-C ou micro-USB | Pour le Raspberry Pi |
+| DHT11 or DHT22 module | Temperature and humidity |
+| BMP280 (optional) | I²C barometer |
+| microSD card (8 GB minimum) | Operating system and SQLite database |
+| USB-C or micro-USB supply | Power for the Raspberry Pi, depending on model |
 
-## Où acheter les composants
+## Where to buy parts
 
-| Composant | Amazon (recherche) | Revendeurs FR |
+| Component | Amazon France search | French retailers |
 |---|---|---|
-| DHT22 / AM2302 module 3 broches | [Amazon](https://www.amazon.fr/s?k=DHT22+AM2302+module+3+broches) | [Gotronic](https://www.gotronic.fr) |
+| DHT22 / AM2302 three-pin module | [Amazon](https://www.amazon.fr/s?k=DHT22+AM2302+module+3+broches) | [Gotronic](https://www.gotronic.fr) |
 | BMP280 module I2C | [Amazon](https://www.amazon.fr/s?k=BMP280+module+I2C) | [Gotronic](https://www.gotronic.fr) |
 | Raspberry Pi 2B/3B/4/Zero 2 W | [Amazon](https://www.amazon.fr/s?k=Raspberry+Pi) | [Kubii](https://www.kubii.fr), [Gotronic](https://www.gotronic.fr) |
-| Carte microSD 32 Go | [Amazon](https://www.amazon.fr/s?k=carte+microSD+32+Go+classe+10) | — |
-| Câble RJ11 4 fils (téléphone) | [Amazon](https://www.amazon.fr/s?k=cable+RJ11+4+fils) | — |
-| Fils Dupont + gaine thermorétractable | [Amazon](https://www.amazon.fr/s?k=fils+Dupont+gaine+thermoretractable) | [Gotronic](https://www.gotronic.fr) |
-| Clé Wi-Fi USB (optionnel) | [Amazon](https://www.amazon.fr/s?k=clé+wifi+usb) | — |
+| 32 GB microSD card | [Amazon](https://www.amazon.fr/s?k=carte+microSD+32+Go+classe+10) | — |
+| Four-wire RJ11 telephone cable | [Amazon](https://www.amazon.fr/s?k=cable+RJ11+4+fils) | — |
+| Dupont leads and heat-shrink tubing | [Amazon](https://www.amazon.fr/s?k=fils+Dupont+gaine+thermoretractable) | [Gotronic](https://www.gotronic.fr) |
+| USB Wi-Fi adapter (optional) | [Amazon](https://www.amazon.fr/s?k=clé+wifi+usb) | — |
 
-> Les liens Amazon sont des recherches prêtes à l'emploi. Les liens Gotronic/Kubii pointent vers la page d'accueil (catégories accessibles depuis le menu). Choisissez un vendeur bien noté. Pour le Raspberry Pi, privilégiez les revendeurs officiels (Kubii, Gotronic) pour éviter les contrefaçons.
+> The Amazon links are searches. The Gotronic and Kubii links open the retailers’ home pages. Choose a well-rated seller or an official Raspberry Pi reseller.
 
-## Principe de fonctionnement
+## How it works
 
 ```mermaid
 flowchart TD
-    A["Capteur DHT11/DHT22"] --> B["collect.py"]
-    F["Capteur BMP280 (optionnel)"] --> B
-    B --> C["Base SQLite"]
-    C --> D["API PHP"]
+    A["DHT11/DHT22 sensor"] --> B["collect.py"]
+    F["BMP280 sensor (optional)"] --> B
+    B --> C["SQLite database"]
+    C --> D["PHP API"]
     E["Open-Meteo"] --> D
-    D --> G["Interface web"]
-    G --> H["PC, mobile ou ancienne tablette"]
+    D --> G["Web dashboard"]
+    G --> H["PC, phone or older tablet"]
 ```
 
-Le service `meteo-v2.service` garde `collect.py` éveillé. Le script lit le capteur sur le GPIO, puis ajoute une mesure à SQLite environ toutes les cinq minutes. Apache et PHP transforment ensuite ces données en JSON pour l'interface web.
+The `meteo-v2.service` systemd service keeps `collect.py` running. The script reads the GPIO sensor and writes a measurement to SQLite roughly every five minutes. Apache and PHP serve the data as JSON to the web interface.
 
-Si un BMP280 est connecté, la pression atmosphérique est enregistrée en même temps que la température et l'humidité. L'API `pressure` calcule également la tendance (hausse/baisse/stable) en comparant la pression actuelle à la moyenne des mesures il y a 3 heures, et propose une prévision météo basée sur l'évolution de la pression.
+With a BMP280 connected, pressure is stored alongside temperature and humidity. The `pressure` API reports trends by comparing the current pressure to the average about three hours earlier and produces an outlook based on the change.
 
-Le bouton **Mesurer** utilise `live_read.py`. Il permet de satisfaire immédiatement le classique « oui, mais combien fait-il maintenant ? ». Cette lecture actualise l'écran sans être enregistrée : les statistiques restent basées uniquement sur les mesures automatiques.
+The **Mesurer** button uses `live_read.py` to update the display immediately. Statistics still use only automatic readings because instant readings are never stored.
 
-## Structure du dépôt
+## Repository layout
 
 ```text
 .
@@ -131,25 +135,25 @@ Le bouton **Mesurer** utilise `live_read.py`. Il permet de satisfaire immédiate
 ├── uninstall.sh
 ├── requirements.txt
 ├── web/
-│   ├── index.html          ← page principale
-│   ├── charts.html         ← statistiques
-│   ├── previsions.html     ← prévisions 7 jours
-│   ├── barometre.html      ← baromètre dédié
-│   ├── air-pollens.html    ← qualité de l'air et pollens
-│   ├── soleil.html         ← lever/coucher du soleil
-│   ├── api.php             ← API JSON
+│   ├── index.html          ← home page
+│   ├── charts.html         ← statistics
+│   ├── previsions.html     ← seven-day forecast
+│   ├── barometre.html      ← barometer page
+│   ├── air-pollens.html    ← air quality and pollen
+│   ├── soleil.html         ← sunrise and sunset
+│   ├── api.php             ← JSON API
 │   ├── app.js              ← JavaScript
-│   ├── manifest.json       ← PWA
-│   ├── icon.svg            ← icône PWA
-│   └── .htaccess           ← cache désactivé
+│   ├── manifest.json       ← PWA manifest
+│   ├── icon.svg            ← PWA icon
+│   └── .htaccess           ← disables caching
 ├── scripts/
-│   ├── collect.py          ← collecte DHT22 (service)
-│   ├── live_read.py        ← mesure instantanée
-│   └── bmp280_read.py      ← lecture BMP280 (I2C)
+│   ├── collect.py          ← DHT22 collector
+│   ├── live_read.py        ← instant reading
+│   └── bmp280_read.py      ← BMP280 reading over I²C
 ├── service/
-│   └── meteo.service       ← service systemd
+│   └── meteo.service       ← systemd service template
 ├── database/
-│   └── schema.sql          ← schéma SQLite
+│   └── schema.sql          ← SQLite schema
 ├── config/
 │   └── location.example.json
 └── docs/
@@ -158,77 +162,70 @@ Le bouton **Mesurer** utilise `live_read.py`. Il permet de satisfaire immédiate
 
 ---
 
-# Partie 1 — Câblage et installation matérielle
+# Part 1 — Wiring and hardware
 
-## Étape 1 — Brancher le DHT22 (ou DHT11)
+## Step 1 — Connect the DHT22 or DHT11
 
-| Capteur | Raspberry Pi | Broche physique | Rôle |
+| Sensor | Raspberry Pi | Physical pin | Purpose |
 |---|---|---|---|
-| `+` / VCC | 3,3 V | 1 | Alimentation |
-| `OUT` / DATA | GPIO 4 | 7 | Données |
-| `−` / GND | GND | 6 | Masse |
+| `+` / VCC | 3.3 V | 1 | Power |
+| `OUT` / DATA | GPIO 4 | 7 | Data |
+| `−` / GND | GND | 6 | Ground |
 
-![Brochage du capteur DHT22](docs/images/capteur%20dht22.png)
+![DHT22 sensor pinout](docs/images/capteur%20dht22.png)
 
-> Ajouter une résistance pull-up de 4.7kΩ entre DATA et VCC si le module ne l'a pas intégrée. Dans mon cas (module DHT22 avec PCB bleu), elle est déjà présente. Vérifiez le marquage de votre module : l'ordre des broches peut varier selon le fabricant.
+> Add a 4.7 kΩ pull-up resistor between DATA and VCC if the module lacks one. My blue-PCB DHT22 module already has one. Check the printed labels because pin order varies between modules.
 
-## Étape 2 — Brancher le BMP280 (optionnel)
+## Step 2 — Connect the optional BMP280
 
-| BMP280 | Raspberry Pi | Broche physique | Rôle |
+| BMP280 | Raspberry Pi | Physical pin | Purpose |
 |---|---|---|---|
-| VCC | 3,3 V | 1 | Alimentation |
-| GND | GND | 6 | Masse |
-| SCL | GPIO 3 (SCL) | 5 | Horloge I2C |
-| SDA | GPIO 2 (SDA) | 3 | Données I2C |
+| VCC | 3.3 V | 1 | Power |
+| GND | GND | 6 | Ground |
+| SCL | GPIO 3 (SCL) | 5 | I²C clock |
+| SDA | GPIO 2 (SDA) | 3 | I²C data |
 
-![Capteur barométrique](docs/images/CapteurBarometrique.jpg)
+![BMP280 barometric pressure sensor](docs/images/CapteurBarometrique.jpg)
 
-> Le BMP280 nécessite l'activation du bus I2C. L'installateur s'en charge automatiquement. Une règle udev est ajoutée pour permettre au serveur web (www-data) d'accéder au bus I2C. Contrairement au DHT22 qui doit sortir à l'extérieur, le BMP280 peut rester à côté du Raspberry Pi à l'intérieur : la pression atmosphérique ne change pas entre l'intérieur et l'extérieur (vos portes et fenêtres ne sont pas hermétiques, elles sifflent un peu). Des fils Dupont classiques suffisent pour le raccorder.
+> The installer can enable I²C for the BMP280. The BMP280 can stay indoors beside the Pi, since normal air exchange keeps indoor and outdoor pressure close. Ordinary Dupont leads work for this connection.
 
-## Étape 3 — Préparer le câble récupéré
+## Step 3 — Prepare the reused cable
 
-J'avais chez moi un ancien câble téléphonique RJ11 d'environ cinq mètres qui ne servait plus. Pour relier le capteur, inutile d'acheter un câble neuf : celui-ci possède quatre conducteurs et le DHT22 n'en demande que trois — alimentation, données et masse. Il fait parfaitement l'affaire. Le quatrième fil reste inutilisé et profite simplement de la promenade jusqu'au capteur.
+I already had an unused RJ11 telephone cable about five meters long. It has four conductors and the DHT22 needs only power, data and ground, so the fourth wire stays unused.
 
-![Préparation du câble](docs/images/03-preparation-cable-capteur.jpg)
+![Preparing the reused sensor cable](docs/images/03-preparation-cable-capteur.jpg)
 
-Les raccords sont soudés, puis chaque conducteur est isolé avec de la gaine thermorétractable. Les soudures ne gagneront peut-être pas le premier prix d'un concours d'électronique, mais elles tiennent, elles conduisent le courant et elles sont correctement isolées : contrat rempli.
+I soldered the joints and insulated each conductor with heat-shrink tubing. The soldering may never win a prize, but the joints hold, conduct and are insulated.
 
-![Soudure des fils du DHT22](docs/images/04-soudure-fils-dht22.jpg)
+![Soldering the DHT22 wires](docs/images/04-soudure-fils-dht22.jpg)
 
-![Capteur et câble terminés](docs/images/05-capteur-cable-termine.jpg)
+![Finished DHT22 and cable assembly](docs/images/05-capteur-cable-termine.jpg)
 
-Le repérage `+`, `OUT` et `−` évite de jouer à la loterie au moment du branchement final.
+The `+`, `OUT` and `−` labels make it easy to check the connections.
 
-![Raccordement final du DHT22](docs/images/09-raccordement-final-dht22.jpg)
+![Final DHT22 connections](docs/images/09-raccordement-final-dht22.jpg)
 
-## Étape 4 — Côté Raspberry Pi
+## Step 4 — Connect the Pi end
 
-![Branchement sur le Raspberry Pi](docs/images/06-branchement-raspberry-pi.jpg)
+![Sensor cable connected to the Raspberry Pi](docs/images/06-branchement-raspberry-pi.jpg)
 
-## Étape 5 — Installer le capteur à l'extérieur
+## Step 5 — Mount the sensor outdoors
 
-Le capteur doit être placé :
+Place the sensor in shade, sheltered from direct rain, with ventilation and away from walls, roofs or equipment that store heat.
 
-- à l'ombre ;
-- à l'abri de la pluie directe ;
-- dans un endroit ventilé ;
-- loin d'un mur, d'une toiture ou d'un appareil qui accumule de la chaleur.
+Mine is under an eave, held by a hook and some tape. It stays out of direct sun and rain and still gets airflow.
 
-Ici, il est installé sous un avant-toit. La fixation fait appel à une technologie de pointe disponible dans presque tous les tiroirs : un crochet et du ruban adhésif. Ce n'est pas très académique, mais le capteur est maintenu, protégé de la pluie et du soleil direct, tout en restant ventilé.
+![Outdoor sensor mounted under an eave](docs/images/11-installation-capteur-exterieur.png)
 
-![Installation extérieure du capteur](docs/images/11-installation-capteur-exterieur.png)
+The Raspberry Pi stays indoors near the router, on a brick. Ethernet was available, but the USB Wi-Fi adapter and DHCP reservation were already configured, and the old adapter handles the weather dashboard just fine.
 
-Le Raspberry Pi reste à l'intérieur, près du routeur, posé sur une brique — un support sans ventilateur, sans vis et garanti totalement compatible avec le Raspberry Pi 2B. Le port Ethernet était disponible, mais la clé Wi-Fi était déjà configurée, l'adresse réservée dans la box et ma motivation pour refaire le réseau proche de zéro. Pour quelques requêtes météo, cette vieille clé suffit largement.
-
-![Montage final avec DHT22 et BMP280](docs/images/MontageFinal.jpg)
+![Finished installation with DHT22 and BMP280](docs/images/MontageFinal.jpg)
 
 ---
 
-# Partie 2 — Installation logicielle
+# Part 2 — Software installation
 
-## Étape 1 — Cloner le dépôt et lancer l'installateur
-
-L'installateur automatise tout. Plus besoin de taper vingt commandes à la main :
+## Step 1 — Clone the repository and run the installer
 
 ```bash
 sudo apt update
@@ -239,118 +236,108 @@ cd station-meteo
 bash install.sh
 ```
 
-![Installateur](docs/images/installeur.png)
+![Interactive weather station installer](docs/images/installeur.png)
 
-## Étape 2 — Ce que fait l'installateur
+## Step 2 — What the installer does
 
-L'installateur est **interactif** : il pose des questions, affiche ce qu'il va faire, et vous pouvez tout annuler en cas de doute. Rien ne se lance sans votre accord.
+The installer is **interactive**. It shows what it will do, asks for confirmation and lets you cancel.
 
-### 1/7 — Détection du matériel
+### 1/7 — Hardware detection
 
-- Vérifie que le script tourne bien sur un Raspberry Pi 2 ou plus récent
-- Scanne le bus I²C pour chercher un BMP280 (adresses `0x76` ou `0x77`)
-- Cherche un capteur DHT dans les configurations existantes (GPIO 4 par défaut)
-- Si rien n'est trouvé, propose une configuration manuelle (choisir DHT11/DHT22 + GPIO)
-- Vous pouvez confirmer, modifier ou relancer la détection
+- Checks that it is running on a supported Raspberry Pi.
+- Scans I²C for a BMP280 at `0x76` or `0x77`.
+- Looks for an existing DHT configuration, defaulting to GPIO 4.
+- Offers manual DHT11/DHT22 and GPIO selection if detection fails.
+- Lets you confirm or change the settings, or repeat detection.
 
-### 2/7 — Emplacement
+### 2/7 — Installation location
 
-- Demande le dossier d'installation (défaut : `~/meteo-v2`)
-- Crée les sous-dossiers nécessaires : `scripts/`, `web/`, `data/`, `database/`, `config/`, `venv/`
+- Asks for an installation directory (default `~/meteo-v2`).
+- Creates the required directories, including `scripts/`, `web/`, `data/`, `database/`, `config/` and `venv/`.
 
-### 3/7 — Vérifications système
+### 3/7 — System checks
 
-- Confirme que c'est bien un Raspberry Pi (et pas un PC)
-- Vérifie la version du Pi (2 ou plus)
-- Vérifie que Python 3 est disponible
-- Teste la connexion internet (avertissement si absent, pas d'arrêt)
+- Confirms the device is a Raspberry Pi and checks its model.
+- Checks for Python 3 and internet access. Offline access generates a warning.
 
-### 4/7 — Dépendances système
+### 4/7 — System packages
 
-Installe via `apt` uniquement les paquets qui manquent :
+Installs missing packages with `apt`.
 
-| Paquet | À quoi ça sert |
+| Package | Purpose |
 |---|---|
-| `apache2` | Serveur web |
-| `libapache2-mod-php` | Support PHP dans Apache |
-| `php-sqlite3` | Lecture de la base SQLite depuis PHP |
-| `python3-pip` | Installation de packages Python |
-| `python3-venv` | Environnement virtuel Python (isole les dépendances) |
-| `i2c-tools` | Détection des capteurs I²C (si BMP280) |
-| `python3-smbus` | Accès I²C depuis Python (si BMP280) |
+| `apache2` | Web server |
+| `libapache2-mod-php` | PHP support in Apache |
+| `php-sqlite3` | SQLite support in PHP |
+| `python3-pip` | Python package installation |
+| `python3-venv` | Isolated Python environment |
+| `i2c-tools` | I²C sensor detection for BMP280 |
+| `python3-smbus` | Python I²C support for BMP280 |
 
-Chaque paquet déjà installé est détecté et ignoré automatiquement.
+### 5/7 — I²C for the BMP280
 
-### 5/7 — Activation I2C (si BMP280)
+- Offers to enable I²C if the barometer is needed and the bus is not active.
+- Adds `dtparam=i2c_arm=on` to `/boot/firmware/config.txt` or `/boot/config.txt` where applicable.
+- Reports when a reboot is needed.
 
-- Si un BMP280 a été détecté mais que le bus I²C n'est pas actif, propose de l'activer
-- Ajoute `dtparam=i2c_arm=on` dans `/boot/firmware/config.txt` (ou `/boot/config.txt` selon le modèle)
-- Crée une règle udev (`/etc/udev/rules.d/99-i2c.rules`) pour que le serveur web puisse accéder au bus I²C
-- Prévient qu'un redémarrage sera nécessaire après l'installation
+### 6/7 — Python environment
 
-### 6/7 — Environnement Python
+- Creates a virtual environment and updates pip.
+- Installs `adafruit-circuitpython-dht` for the DHT11/DHT22 and/or `smbus2` for the BMP280.
 
-- Crée un environnement virtuel (`venv`) pour ne pas polluer le système
-- Installe `adafruit-circuitpython-dht` (pour DHT11/DHT22) et/ou `smbus2` (pour BMP280)
-- Met à jour pip automatiquement
+### 7/7 — Installation and configuration
 
-### 7/7 — Installation et configuration
+- Generates `collect.py` for five-minute polling and `live_read.py` for instant readings.
+- Copies the web files and BMP280 script.
+- Updates the paths in `api.php`.
+- Configures Apache with the `/meteo-v2` alias, disables caching and grants access to the web directory.
+- Installs the `meteo-v2` systemd service with automatic startup and restart on failure.
+- Checks sensor readings, service status and web access, then prints `http://<IP>/meteo-v2`.
 
-- **Génère** `collect.py` (boucle de collecte toutes les 5 min) et `live_read.py` (lecture instantanée pour tests)
-- **Copie** les fichiers web (HTML, JS, CSS, PHP) et le script BMP280
-- **Corrige** les chemins dans `api.php` pour pointer vers le bon dossier
-- **Configure Apache** : alias `/meteo-v2`, cache désactivé, accès au dossier web
-- **Crée le service systemd** `meteo-v2` : démarrage automatique au boot, redémarrage en cas de crash
-- **Teste** la lecture du capteur, le service et l'accessibilité web
-- **Affiche** l'URL d'accès (`http://<IP>/meteo-v2`)
+The application installs under the chosen directory (default `~/meteo-v2`). The installer also configures the Apache alias, systemd service and optional I²C access. It leaves network settings and unrelated services alone.
 
-### Ce que l'installateur ne touche pas
+## Reuse an older tablet or phone
 
-- Il ne supprime aucun fichier existant
-- Il ne modifie pas la configuration réseau
-- Il ne touche pas aux autres services du Pi
-- Tout est installé dans le dossier choisi (défaut : `~/meteo-v2`)
+1. Open the station’s URL in the device’s browser.
+2. Open the share menu.
+3. Choose **Add to Home Screen**.
+4. Launch the new icon.
 
-## Donner une seconde vie à un ancien écran
+The interface uses `XMLHttpRequest`, `-webkit-` prefixes and syntax suitable for older browsers such as those on iOS 12 and older Android devices.
 
-1. Ouvrez l'adresse de la station dans le navigateur de la tablette.
-2. Utilisez le menu de partage.
-3. Choisissez **Sur l'écran d'accueil**.
-4. Lancez ensuite l'icône créée.
-
-Que ce soit un ancien iPad sous iOS 12, une tablette Android ancienne ou un simple téléphone, l'interface utilise `XMLHttpRequest`, des préfixes `-webkit-` et une syntaxe compatible avec les navigateurs datant.
-
-## Commandes utiles
+## Useful commands
 
 ```bash
-# Statut du service
+# Service status
 sudo systemctl status meteo-v2
 
-# Logs en temps réel
+# Follow logs
 sudo journalctl -u meteo-v2 -f
 
-# Redémarrer le service
+# Restart the service
 sudo systemctl restart meteo-v2
 
-# Lecture instantanée du capteur
+# Read the sensor immediately
 python3 scripts/live_read.py
 
-# Vérifier la base de données
+# Inspect the latest five database rows
 sqlite3 data/meteo.db "SELECT * FROM mesures ORDER BY id DESC LIMIT 5;"
 
-# Tester le baromètre
+# Test the barometer
 python3 scripts/bmp280_read.py
 ```
 
-## Désinstallation
+## Uninstall
+
+From the repository checkout, run:
 
 ```bash
 bash uninstall.sh
 ```
 
-## Dépannage
+## Troubleshooting
 
-### Aucune mesure ne s'affiche
+### No readings appear
 
 ```bash
 sudo systemctl status meteo-v2 --no-pager
@@ -358,97 +345,84 @@ sudo journalctl -u meteo-v2 -n 50 --no-pager
 python3 scripts/live_read.py
 ```
 
-Vérifiez le câblage (3.3V, GND, GPIO 4). Dans la majorité des cas, le logiciel n'est pas vexé : c'est simplement un fil qui l'est.
+Check the 3.3 V, ground and GPIO 4 wiring.
 
-### Le service ne démarre pas
+### The service fails to start
 
 ```bash
 sudo journalctl -u meteo-v2 -n 50
 ```
 
-### Apache ne fonctionne pas
+### Apache does not work
 
 ```bash
 sudo systemctl status apache2
 sudo apache2ctl configtest
 ```
 
-### Activer I2C (pour BMP280)
+### Enable I²C for the BMP280
 
-Si l'installateur n'a pas réussi à activer I2C, voici la procédure manuelle :
+If the installer could not enable it, use Raspberry Pi’s configuration menu, or enable it manually.
 
 ```bash
-# Option 1 : via raspi-config
+# Option 1: configuration menu
 sudo raspi-config
 # Interface Options → I2C → Enable
 sudo reboot
 
-# Option 2 : manuellement
+# Option 2: edit the boot configuration
 echo "dtparam=i2c_arm=on" | sudo tee -a /boot/firmware/config.txt
 sudo reboot
 ```
 
-Vérification après redémarrage :
+After reboot, check the I²C device and look for the BMP280 at `0x76` or `0x77`.
 
 ```bash
-# Vérifier que le bus I2C existe
 ls /dev/i2c-*
-
-# Scanner le bus (le BMP280 doit apparaître à 0x76 ou 0x77)
 i2cdetect -y 1
 ```
 
-### Le BMP280 n'est pas détecté
+### BMP280 is missing
 
-```bash
-# Vérifier que I2C est activé
-ls /dev/i2c-*
+Check that `ls /dev/i2c-*` lists the bus, then run `i2cdetect -y 1`. If neither `0x76` nor `0x77` appears, check SDA, SCL and the 3.3 V supply.
 
-# Scanner le bus
-i2cdetect -y 1
-```
+### BMP280 readings are implausible
 
-Le BMP280 doit apparaître à l'adresse `0x76` ou `0x77`. Si ce n'est pas le cas, vérifiez le câblage SDA/SCL et l'alimentation 3.3V.
+If using your own driver, verify byte order. The repository’s `bmp280_read.py` already handles the BMP280 register formats. In particular, its calibration coefficients are little-endian.
 
-### Le BMP280 affiche des valeurs aberrantes
+### Forecasts are missing or wrong
 
-Vérifiez l'endianness : le BMP280 stocke les données en petit-boutiste (LSB en premier). Le script `bmp280_read.py` gère automatiquement ce format. Si vousutilisez un autre script, assurez-vous de bien convertir les octets.
+Check internet access and the displayed location. Use the reset button to choose another town if needed.
 
-### Les prévisions sont absentes ou incorrectes
+### An older version of the page still appears
 
-- vérifiez l'accès Internet du Raspberry Pi ;
-- vérifiez la commune affichée dans l'interface ;
-- utilisez le bouton de réinitialisation pour choisir une autre commune.
+The app sends cache-prevention headers, but Safari may retain files. Close and reopen the app, then clear Safari website data if needed.
 
-### La page affiche une ancienne version
+### Air quality is missing
 
-L'application envoie des en-têtes anti-cache, mais Safari peut conserver des anciens fichiers. Fermez complètement l'application, rouvrez-la, puis videz les données Safari si nécessaire.
+The Open-Meteo air-quality indicator needs internet access and a configured location.
 
-### La qualité de l'air ne s'affiche pas
+## API
 
-L'indicateur de qualité de l'air nécessite une connexion Internet (données Open-Meteo). Vérifiez que le Raspberry Pi est connecté et que la localisation est configurée.
-
-## API disponible
-
-| Action | Méthode | Description |
+| Action | Method | Description |
 |---|---|---|
-| `current` | GET | Dernière mesure automatique (température, humidité, timestamp) |
-| `live` | GET | Mesure instantanée non enregistrée (DHT22) |
-| `forecast` | GET | Prévisions horaires 7 jours (Open-Meteo) |
-| `stats_24h` | GET | Statistiques min/moy/max sur 24h |
-| `chart_24h` | GET | Données du graphique 24h (température + humidité) |
-| `chart_7j` | GET | Données du graphique 7 jours |
-| `chart_30j` | GET | Données du graphique 30 jours |
-| `sensor_status` | GET | État du collecteur (en ligne / âge) |
-| `cpu_temp` | GET | Température du processeur Raspberry Pi |
-| `pressure` | GET | Pression BMP280 + tendance + prévision |
-| `air_quality` | GET | Qualité de l'air européenne (AQI, PM2.5, PM10, ozone) |
-| `location` | GET | Localisation configurée |
-| `location_search&q=...` | GET | Recherche de commune (géocodage) |
-| `location_save` | POST | Enregistrement de la commune |
-| `location_reset` | POST | Suppression de la commune |
+| `current` | GET | Most recent automatic measurement (temperature, humidity and timestamp) |
+| `live` | GET | Instant DHT22 reading, without saving it |
+| `forecast` | GET | Seven-day hourly Open-Meteo forecast |
+| `stats_24h` | GET | 24-hour minimum, average and maximum |
+| `chart_24h` | GET | 24-hour temperature and humidity data |
+| `chart_7j` | GET | Seven-day chart data |
+| `chart_30j` | GET | 30-day chart data |
+| `sensor_status` | GET | Collector status and reading age |
+| `cpu_temp` | GET | Raspberry Pi CPU temperature |
+| `pressure` | GET | BMP280 pressure, trend and outlook |
+| `air_quality` | GET | European AQI, PM2.5, PM10 and ozone |
+| `location` | GET | Configured location |
+| `location_search&q=...` | GET | Location search (geocoding) |
+| `location_save` | POST | Save a location |
+| `location_reset` | POST | Remove the configured location |
 
-### Réponse `pressure`
+### `pressure` response
 
 ```json
 {
@@ -468,11 +442,11 @@ L'indicateur de qualité de l'air nécessite une connexion Internet (données Op
 }
 ```
 
-- `trend` : `up` (hausse ≥ 1 hPa/3h), `down` (baisse ≤ -1 hPa/3h), `stable`, `na` (pas assez de données)
-- `forecast` : `orage`, `pluie`, `degage`, `degradation`, `stabilite`
-- `history` : tableau des mesures 24h (timestamp + hPa) pour le graphique
+- `trend`: `up` (rise of at least 1 hPa in three hours), `down` (fall of at least 1 hPa in three hours), `stable` or `na` (insufficient data).
+- `forecast`: `orage` (storm), `pluie` (rain), `degage` (clear), `degradation` (deteriorating), or `stabilite` (stable).
+- `history`: 24 hours of readings (timestamp and hPa) for the chart.
 
-### Réponse `air_quality`
+### `air_quality` response
 
 ```json
 {
@@ -486,24 +460,24 @@ L'indicateur de qualité de l'air nécessite une connexion Internet (données Op
 }
 ```
 
-### Exemples
+### Examples
 
 ```bash
-curl -s "http://localhost/meteo/api.php?action=current"
-curl -s "http://localhost/meteo/api.php?action=pressure"
-curl -s "http://localhost/meteo/api.php?action=air_quality"
-curl -s "http://localhost/meteo/api.php?action=stats_24h"
+curl -s "http://localhost/meteo-v2/api.php?action=current"
+curl -s "http://localhost/meteo-v2/api.php?action=pressure"
+curl -s "http://localhost/meteo-v2/api.php?action=air_quality"
+curl -s "http://localhost/meteo-v2/api.php?action=stats_24h"
 ```
 
-## Crédits
+## Credits
 
-Projet réalisé par **Jean-Philippe Parein** avec beaucoup de matériel récupéré, quelques soudures et une quantité raisonnable de « tant qu'à faire… ».
+Built by **Jean-Philippe Parein** using salvaged parts, a few solder joints and a reasonable amount of “while I’m at it.”
 
-- Prévisions et géocodage : [Open-Meteo](https://open-meteo.com/)
-- Qualité de l'air : [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api)
-- Pilote du capteur : [Adafruit CircuitPython DHT](https://github.com/adafruit/Adafruit_CircuitPython_DHT)
-- Plateforme : [Raspberry Pi](https://www.raspberrypi.com/)
+- Forecasts and geocoding: [Open-Meteo](https://open-meteo.com/)
+- Air quality: [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api)
+- Sensor driver: [Adafruit CircuitPython DHT](https://github.com/adafruit/Adafruit_CircuitPython_DHT)
+- Platform: [Raspberry Pi](https://www.raspberrypi.com/)
 
-## Licence
+## License
 
-Le code source est distribué sous licence MIT. Consultez le fichier [LICENSE](LICENSE).
+The source code is distributed under the MIT license. See [LICENSE](LICENSE).
